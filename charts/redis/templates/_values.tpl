@@ -40,7 +40,7 @@ esac
 
 {{- define "redis.entrypoint" -}}
   {{- $sentinelSvcName := include "common.helpers.names.serviceName" ( list $ "sentinel" )  -}}
-  {{- $sentinelSvcFQDN := printf "%s.%s.svc.%s." $sentinelSvcName .Release.Namespace ( include "common.helpers.names.clusterDomain" . ) -}}
+  {{- $sentinelSvcFQDN := printf "%s.%s.svc.%s" $sentinelSvcName .Release.Namespace ( include "common.helpers.names.clusterDomain" . ) -}}
   {{- $initialMaster := .Values.redis.initialMaster | default "0" -}}
   {{- $isClusterMode := and (or ((.Values.global).redis).cluster (.Values).cluster) .Values.redis.sentinel.enabled -}}
 #!/bin/sh
@@ -177,7 +177,7 @@ set -e
 # MASTER_IP=$(getent hosts "{{ include "common.helpers.names.podFQDN" (list . "redis" .Values.redis.initialMaster "main" )}}" | awk '{print $1}')
 # [ -z "$MASTER_IP" ] && MASTER_IP="${POD_IP}"
 
-MASTER_ADDRESS="{{ include "common.helpers.names.podFQDN" (list . "redis" .Values.redis.initialMaster "main" )}}"
+MASTER_ADDRESS="{{ include "common.helpers.names.podFQDN" (list . "redis" .Values.redis.initialMaster "main" ) | trimSuffix "." }}"
 
 cat <<EOF > /data/redis-sentinel.conf
 {{- if (.Values.ssl).enabled }}
