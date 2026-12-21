@@ -229,6 +229,8 @@ certificates:
     {{- toYaml $clientDnsNames | nindent 4 }}
     issuerRef:
       {{- (.Values.ssl).issuerRef | toYaml | nindent 6 }}
+    ipAddresses:
+    - 127.0.0.1
   {{ end -}}
 {{- end }}
 

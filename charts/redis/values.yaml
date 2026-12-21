@@ -151,7 +151,7 @@ haproxy:
           set -euo pipefail
 
           MASTER_NAME="{{ ((((.Values.global).redis).redis).sentinel).masterName | default ((.Values.redis).sentinel).masterName }}"
-          SENTINEL_ADDR="{{ printf "%s.%s.svc.%s." (include "common.helpers.names.serviceName" (list $ "sentinel" false "redis")) .Release.Namespace (include "common.helpers.names.clusterDomain" .) }}"
+          SENTINEL_ADDR="{{ printf "%s.%s.svc.%s" (include "common.helpers.names.serviceName" (list $ "sentinel" false "redis")) .Release.Namespace (include "common.helpers.names.clusterDomain" .) }}"
           SENTINEL_PORT="26379"
 
           # The IP and Port of the backend server HAProxy is currently checking.
