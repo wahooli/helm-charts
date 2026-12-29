@@ -10,6 +10,7 @@ WEED_BIN="${WEED_BIN:-/shared/weed}"
 BACKUP_PATH="${BACKUP_PATH:-${SEAWEEDFS_PATH}/buckets}"
 RESTORE_TARGET="${RESTORE_TARGET:-${SEAWEEDFS_PATH}}"
 RESTORE_SNAPSHOT="${RESTORE_SNAPSHOT:-latest}"  # 'latest' or specific snapshot ID
+BACKUP_EXCLUDE="${BACKUP_EXCLUDE:-}"  # paths below BACKUP_PATH left out, buckets for instance, one per line
 BACKUP_TAG="${BACKUP_TAG:-seaweedfs}"
 METADATA_DIR=".backup-metadata"
 METADATA_FILE="collections.json"
@@ -214,11 +215,21 @@ do_backup() {
     
     init_repo
     
+    # restic matches an exclude against the full path, whatever path it's given to back up
+    set --
+    while read -r excluded; do
+        if [ -n "${excluded}" ]; then
+            set -- "$@" --exclude "${BACKUP_PATH}/${excluded}"
+        fi
+    done <<EOF
+${BACKUP_EXCLUDE}
+EOF
+
     # Backup with tags (using relative path)
     # Note: restic exits with 1 if some files couldn't be read (warnings)
     # We treat that as acceptable since backup still completes
     set +e
-    restic backup "${backup_relative}" \
+    restic backup "${backup_relative}" "$@" \
         --tag "${BACKUP_TAG}" \
         --tag "$(date +%Y-%m-%d)"
     backup_exit=$?

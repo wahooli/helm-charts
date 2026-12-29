@@ -371,6 +371,11 @@ shared-config:
     {{- $_ := set $env "SEAWEEDFS_MASTER" (printf "%s:9333" $masterServiceFQDN) -}}
   {{- end -}}
 
+  {{- /* Paths left out of the backup */ -}}
+  {{- with $backupValues.Values.exclude -}}
+    {{- $_ := set $env "BACKUP_EXCLUDE" (join "\n" .) -}}
+  {{- end -}}
+
   {{- /* Add TLS env vars if TLS enabled */ -}}
   {{- if $ctx.Values.tls.enabled -}}
     {{- $_ := set $env "WEED_GRPC_CA" "/certs/ca.crt" -}}
@@ -431,7 +436,7 @@ shared-config:
   {{- /* Build COLLECTIONS env var from postUp.collections */ -}}
   {{- $collections := list -}}
   {{- range ($postUpValues.Values.collections | default list) -}}
-    {{- $collections = append $collections (printf "%s:%s" .name (.replication | default "")) -}}
+    {{- $collections = append $collections (trimSuffix "::" (printf "%s:%s:%s:%s" .name (.replication | default "") (.ttl | default "") (.volumeGrowthCount | default "" | toString))) -}}
   {{- end -}}
 
   {{- /* Set env vars */ -}}

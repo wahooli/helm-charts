@@ -20,14 +20,14 @@ done
 echo "SeaweedFS filer is ready"
 
 # Process collections
-# COLLECTIONS env var format: name:replication per line
+# COLLECTIONS env var format: name:replication:ttl:volumeGrowthCount per line, all but the name optional
 if [ -z "$COLLECTIONS" ]; then
   echo "No collections to create"
   exit 0
 fi
 
 # Create buckets one at a time, skipping existing ones
-while IFS=: read -r name replication; do
+while IFS=: read -r name _; do
   [ -z "$name" ] && continue
   if output=$(echo "s3.bucket.create -name ${name}" | /usr/bin/weed shell -master="$MASTER" 2>&1); then
     status=0
@@ -51,28 +51,32 @@ EOF
 commands=""
 has_replication=false
 
-# Add lock + replication configuration + unlock as a single locked session
-while IFS=: read -r name replication; do
+# Add lock + path rules + replication configuration + unlock as a single locked session
+while IFS=: read -r name replication ttl growth; do
   [ -z "$name" ] && continue
-  if [ -n "$replication" ]; then
-    if [ "$has_replication" = false ]; then
-      commands="${commands}lock
-"
-      has_replication=true
-    fi
+  options="${replication:+ -replication=${replication}}${ttl:+ -ttl=${ttl}}${growth:+ -volumeGrowthCount=${growth}}"
+  if [ -n "$options" ]; then
     # Writes into the bucket get their replication from the filer's rule for its path. Without one they ask for the
     # default replication, find no writable volume of it and grow new volumes, until no volume slots are left.
-    commands="${commands}fs.configure -locationPrefix=/buckets/${name}/ -replication=${replication} -apply
-volume.configure.replication -collectionPattern ${name} -replication ${replication}
+    commands="${commands}fs.configure -locationPrefix=/buckets/${name}/${options} -apply
+"
+  fi
+  if [ -n "$replication" ]; then
+    has_replication=true
+    commands="${commands}volume.configure.replication -collectionPattern ${name} -replication ${replication}
 "
   fi
 done <<EOF
 $COLLECTIONS
 EOF
 
-if [ "$has_replication" = true ]; then
-  commands="${commands}volume.fix.replication -force
-unlock
+if [ -n "$commands" ]; then
+  if [ "$has_replication" = true ]; then
+    commands="${commands}volume.fix.replication -force
+"
+  fi
+  commands="lock
+${commands}unlock
 "
   echo "Running weed shell commands:"
   echo "$commands"

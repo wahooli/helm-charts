@@ -398,6 +398,9 @@ resticBackup:
     keepDaily: 7
     keepWeekly: 4
     keepMonthly: 6
+  # paths below /buckets left out of the backup, for instance a bucket whose files have to be gone once they're deleted
+  exclude: []
+  # - example
   configMaps:
     entrypoint:
       data:
@@ -521,3 +524,5 @@ postUp:
   collections: []
   # - name: example
   #   replication: "000"
+  #   ttl: 7d  # files are gone this long after they're written
+  #   volumeGrowthCount: 1  # volumes created at a time, instead of the master's; a multiple of the copies replication makes
