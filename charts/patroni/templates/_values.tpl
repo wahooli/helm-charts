@@ -419,7 +419,7 @@ initContainers:
     command:
     - sh
     - -c
-    - cp -L /mnt/config-source/* /mnt/dest/ && chmod 666 /mnt/dest/*
+    - rm -f /mnt/dest/* && cp -L /mnt/config-source/* /mnt/dest/ && chmod 666 /mnt/dest/*
     volumeMounts:
     - name: pgbouncer-configmap
       mountPath: /mnt/config-source
